@@ -1,0 +1,13 @@
+schema_version = 1
+
+[project]
+name = "rex-cpu-demo"
+repository = "https://github.com/novastar53/remote-experiment-runner.git"
+ref = "v0.1.0"
+
+[resources]
+min_ram_gib = 0.25
+min_disk_gib = 0.25
+
+[run]
+command = ["python3", "-B", "examples/workload.py", "cpu", "@artifacts"]

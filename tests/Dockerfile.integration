@@ -1,0 +1,9 @@
+FROM debian:12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates git openssh-server python3 rsync tmux \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd -m -s /bin/bash rex \
+    && rm -f /etc/ssh/ssh_host_* \
+    && mkdir /run/sshd \
+    && install -d -m 0700 -o rex -g rex /home/rex/.ssh
+CMD ["sh", "-c", "ssh-keygen -A && exec /usr/sbin/sshd -D -e -o PasswordAuthentication=no -o PermitRootLogin=no -o PermitUserEnvironment=no"]

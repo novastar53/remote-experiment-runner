@@ -1,0 +1,7 @@
+.venv/
+.rex/
+__pycache__/
+*.egg-info/
+.ruff_cache/
+dist/
+build/

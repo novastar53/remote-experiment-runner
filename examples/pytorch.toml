@@ -1,0 +1,23 @@
+schema_version = 1
+
+[project]
+name = "rex-pytorch-demo"
+repository = "https://github.com/novastar53/remote-experiment-runner.git"
+ref = "v0.1.0"
+
+[environment]
+setup = [
+  ["uv", "venv", "--python", "3.12", "@venv"],
+  ["uv", "pip", "install", "--python", "@python", "torch==2.7.1", "--index-url", "https://download.pytorch.org/whl/cu126"],
+]
+
+[resources]
+gpu_count = 1
+min_vram_gib = 2
+min_ram_gib = 4
+min_disk_gib = 8
+requires_cuda = true
+checks = [["@python", "-c", "import torch; assert torch.cuda.is_available()"]]
+
+[run]
+command = ["@python", "-B", "examples/workload.py", "pytorch", "@artifacts"]
