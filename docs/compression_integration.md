@@ -20,7 +20,7 @@ schema_version = 1
 
 [project]
 name = "compression-exp02"
-repository = "git@github.com:novastar53/llm-lossless-compression-experiments.git"
+repository = "git@github.com:novastar53/llm-information-theory-experiments.git"
 ref = "b56be2f9763bec0b4390367a2534dc39aec28b2d"
 
 [environment]
