@@ -43,6 +43,16 @@ Confirm the account if you expected existing Pods. No API key is needed for
 this interactive flow. Leave the Flash SDK and provider CLI for tasks that
 need them. Stop here if you only wanted the agent connected.
 
+## Select capacity
+
+Run `rex requirements --config remote.toml --json` at the intended commit
+before choosing a Pod. Review the [hardware requirements](configuration.md#hardware-requirements)
+and compare the quoted capacity with the experiment's minimums. Allow for
+framework overhead, data, free space after setup and the difference between
+decimal GB and GiB. Confirm the rate, storage, budget and cleanup plan before
+provisioning. After connecting to the Pod, use the matching host and profile
+to check actual availability.
+
 ## Attach an existing worker
 
 Use [full SSH over exposed TCP](https://docs.runpod.io/pods/configuration/use-ssh)
@@ -76,9 +86,8 @@ the non-interactive SSH environment and basic GPU visibility before a run.
 ```bash
 rex doctor
 ssh -o BatchMode=yes runpod-study 'set -e; python3 -c "import sys; sys.exit(sys.version_info < (3, 11))"; git --version; tmux -V; rsync --version; uv --version; nvidia-smi -L; test -w /workspace'
-rex preflight --host runpod-study --json \
-  --set 'remote.root="/workspace/rex"' \
-  --set resources.gpu_count=1 --set resources.requires_cuda=true
+rex match --host runpod-study --config examples/pytorch.toml --json \
+  --set 'remote.root="/workspace/rex"'
 ```
 
 The PyTorch example uses uv on the worker. The initial hardware check does

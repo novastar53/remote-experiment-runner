@@ -62,7 +62,7 @@ def provenance():
         revision = source.get("vcs_info", {}).get("commit_id")
         version = distribution.version
     except importlib.metadata.PackageNotFoundError:
-        revision, version = None, "0.1.0"
+        revision, version = None, "0.2.0"
     return {
         "version": version,
         "source_revision": revision,

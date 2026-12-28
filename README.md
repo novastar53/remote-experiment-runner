@@ -50,6 +50,19 @@ workload environments and require an NVIDIA worker. Use `rex setup` to
 prepare a run without starting it. `rex list --refresh --json` checks runs
 known to this controller. `rex stop` interrupts one run while retaining files.
 
+## Check experiment hardware
+
+The installation examples above pin the earlier v0.1.0 release. For the new
+0.2.0 commands, run `uv run rex` in this checkout or install its exact
+Git revision. Commit [hardware requirements](docs/configuration.md#hardware-requirements)
+in the experiment's `remote.toml`. Resolve them offline, then check an existing
+worker without deploying the project.
+
+```bash
+rex requirements --config remote.toml --json
+rex match --config remote.toml --host gpu-server
+```
+
 ## Runpod
 
 For optional Pod management, follow [Runpod setup](docs/runpod.md).
