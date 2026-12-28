@@ -50,6 +50,15 @@ workload environments and require an NVIDIA worker. Use `rex setup` to
 prepare a run without starting it. `rex list --refresh --json` checks runs
 known to this controller. `rex stop` interrupts one run while retaining files.
 
+## Runpod
+
+For optional Pod management, follow [Runpod setup](docs/runpod.md).
+From a checkout, `python3 scripts/setup_runpod.py --install` installs the
+official Runpod plugin for Codex. Restart Codex, approve OAuth and ask it
+to list your Pods. The [rex-runpod skill](.agents/skills/rex-runpod/SKILL.md)
+guides agents through the handoff to a full SSH worker. Setup creates no
+cloud resources. Existing local and SSH runs require no plugin.
+
 ## Reference
 
 - [Remote setup and credentials](docs/remote_setup.md)
