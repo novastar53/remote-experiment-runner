@@ -16,6 +16,8 @@ DEFAULT = {
     "environment": {"setup": [], "inspect": [], "lockfiles": ["uv.lock"]},
     "resources": {
         "gpu_count": 0,
+        "gpu_models": [],
+        "min_cpu_cores": 0,
         "min_vram_gib": 0,
         "min_ram_gib": 0,
         "min_disk_gib": 0,
@@ -176,7 +178,7 @@ def validate_sections(config):
 
 
 def resolve(filename, host, profile=None, overrides=(), *, require_project=True):
-    if not HOST.fullmatch(host):
+    if host is not None and not HOST.fullmatch(host):
         raise RexError("Invalid SSH host alias or user@hostname")
     document = {}
     if filename is not None:
@@ -222,8 +224,16 @@ def validate(config, require_project):
     if type(remote["connect_timeout"]) is not int or not 1 <= remote["connect_timeout"] <= 120:
         raise RexError("remote.connect_timeout must be an integer between 1 and 120")
     resource = config["resources"]
-    if type(resource["gpu_count"]) is not int or resource["gpu_count"] < 0:
-        raise RexError("resources.gpu_count must be a nonnegative integer")
+    for key in ("gpu_count", "min_cpu_cores"):
+        if type(resource[key]) is not int or resource[key] < 0:
+            raise RexError(f"resources.{key} must be a nonnegative integer")
+    models = resource["gpu_models"]
+    if not isinstance(models, list) or any(
+        not isinstance(model, str) or not model.strip() or not model.isprintable()
+        for model in models
+    ):
+        raise RexError("resources.gpu_models must be an array of nonempty model names")
+    resource["gpu_models"] = [model.strip() for model in models]
     for key in ("min_vram_gib", "min_ram_gib", "min_disk_gib"):
         n = resource[key]
         if type(n) not in (float, int) or not 0 <= n < math.inf:

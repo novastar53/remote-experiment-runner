@@ -8,7 +8,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from . import artifacts, config, deployment, ssh
+from . import artifacts, config, deployment, preflight, ssh
 from .manifest import RexError, check_identifier, lock, read_json, redact, secure_value, write_json
 
 TEMPLATE = """schema_version = 1
@@ -39,6 +39,20 @@ def parser():
     init.add_argument("path", nargs="?", type=Path, default=Path("remote.toml"))
     init.add_argument("--dry-run", action="store_true")
     verbs.add_parser("doctor", help="Check controller tools")
+    for action in ("requirements", "match"):
+        entry = verbs.add_parser(
+            action,
+            help=(
+                "Resolve hardware requirements offline"
+                if action == "requirements"
+                else "Check hardware without deploying or running project code"
+            ),
+        )
+        entry.add_argument("--host", required=action == "match")
+        entry.add_argument("--config", type=Path, default=Path("remote.toml"))
+        entry.add_argument("--profile")
+        entry.add_argument("--set", action="append", default=[])
+        entry.add_argument("--json", action="store_true")
     for action in ("setup", "start", "preflight"):
         entry = verbs.add_parser(action)
         entry.add_argument("--run-id")
@@ -131,6 +145,46 @@ def show(result, as_json=False):
             print(result["reason"])
         return
     print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+
+
+def resources(args):
+    config_data = config.resolve(args.config, args.host, args.profile, args.set)
+    requirements = dict(config_data["resources"])
+    checks = requirements.pop("checks")
+    mask = config_data["run"]["env"].get("CUDA_VISIBLE_DEVICES")
+    result = {
+        "action": args.action,
+        "host": args.host,
+        "profile": args.profile,
+        "project": config_data["project"],
+        "resources": requirements,
+        "required_gpu_count": preflight.required_gpus(requirements),
+        "cuda_visible_devices": mask,
+        "deferred_checks": len(checks),
+        "runner": ssh.provenance(),
+    }
+    if args.action == "requirements":
+        show(result, True)
+        return 0
+    entry = {"host": args.host, **config_data["remote"]}
+    hardware = call(entry, "match", {"resources": requirements, "mask": mask})
+    result["hardware"] = hardware
+    if args.json:
+        show(result, True)
+    else:
+        print(f"Worker {args.host}: " + ("compatible" if hardware["passed"] else "incompatible"))
+        for reason in hardware["errors"]:
+            print(f"- {reason}")
+        print(f"Available logical CPUs: {hardware['available_cpu_cores']}")
+        for key in ("ram", "disk"):
+            free = hardware[key]["available_bytes"] / preflight.GIB
+            print(f"Free {key}: {free:.2f} GiB (need {requirements[f'min_{key}_gib']} GiB)")
+        for gpu in hardware["gpus"]:
+            free = gpu["free_vram_bytes"] / preflight.GIB
+            chosen = " selected" if gpu["uuid"] in hardware["selected_gpu_uuids"] else ""
+            print(f"GPU {gpu['index']}: {gpu['model']}, {free:.2f} GiB free{chosen}")
+        print(f"Project checks deferred: {len(checks)}. No resources reserved.")
+    return 0 if hardware["passed"] else 2
 
 
 def configure(args):
@@ -250,6 +304,8 @@ def doctor():
 def main(argv=None):
     args = parser().parse_args(argv)
     try:
+        if args.action in {"requirements", "match"}:
+            return resources(args)
         if args.action in CONTROL:
             return control(args)
         if args.action in {"setup", "start", "preflight"}:

@@ -258,6 +258,7 @@ class Run:
             try:
                 verify_checkout(self.checkout, manifest["resolved_commit"])
                 env, _ = environment.build_environment(self, config)
+                preflight.bind_gpus(env, manifest["hardware"]["selected_gpu_uuids"])
                 check_stop()
                 if interrupted:
                     self.finish("interrupted", None, "Stopped before workload start")

@@ -16,6 +16,13 @@ def run_action(action, request):
     remote = not request.get("local", False)
     if remote and sys.platform != "linux":
         raise RexError("SSH workers must run Linux. Use the local backend on macOS.")
+    if action == "match":
+        env = os.environ.copy()
+        if request["mask"] is not None:
+            env["CUDA_VISIBLE_DEVICES"] = request["mask"]
+        return preflight.report(
+            root, {**request["resources"], "checks": []}, env, hardware_only=True
+        )
     if action == "preflight" and not request.get("run_id"):
         return preflight.report(root, request["config"]["resources"])
     run = Run(root, request["run_id"], local=not remote)
